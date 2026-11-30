@@ -1,14 +1,14 @@
 # Genghis on Stellar: milestones and budget
 
-Three tranches from December 15, 2026 to March 31, 2027. Total budget: $88,000 (tranche 1: $28,100; tranche 2: $39,200; tranche 3: $20,700). Components carry the names used in the architecture.
+Three tranches from December 15, 2026 to March 31, 2027. Total budget: $75,100 (tranche 1: $26,800; tranche 2: $27,600; tranche 3: $20,700). Components carry the names used in the architecture.
 
 ---
 
-## Tranche 1: Stellar core: Stellar Wallets Kit implemented ($28,100)
+## Tranche 1 — Stellar core: Stellar Wallets Kit implemented ($26,800)
 
 ### 1.1 Stellar settlement account (USDC) and Stellar payment path in the order system
 
-**Description.** Genghis account on Stellar testnet with a USDC trustline and separate signers (outgoing payments kept apart from the web servers). Every order settles in USDC: the order system issues the payment request (USDC amount, unique text memo, expiry in `timeBounds`) and extends the order state machine (`created` to `refund due`, `refunded`). Reconciliation matches on the expected memo or hash, asset, issuer and amount; a payment that cannot be tied to an order is never delivered.
+**Description.** Genghis account on Stellar testnet with a USDC trustline and separate signers (outgoing payments kept apart from the web servers). Every order settles in USDC: the order system issues the payment request (USDC amount, unique text memo, expiry in `timeBounds`) and extends the order state machine (`created` … `refund due`, `refunded`). Reconciliation matches on the expected memo or hash, asset, issuer and amount; a payment that cannot be tied to an order is never delivered.
 
 **How to measure completion.**
 - On testnet, a USDC payment carrying a valid memo is attributed to its order and moves it to `paid`.
@@ -17,20 +17,20 @@ Three tranches from December 15, 2026 to March 31, 2027. Total budget: $88,000 (
 
 **Budget.** $8,800
 
-**Delivery date.** December 26, 2026
+**Delivery date.** December 27, 2026
 
 ### 1.2 Stellar Wallets Kit checkout
 
-**Description.** Stellar Wallets Kit v2 in the genghis.pro checkout on staging, against the real catalogue: connection (e.g., Freighter, xBull, LOBSTR), mobile through WalletConnect, USDC shown first, signing inside the page. A buyer holding XLM or EURC signs a `pathPaymentStrictReceive` that delivers the exact USDC amount in one transaction, with no conversion on the Genghis side. A buyer without a Stellar wallet keeps the current checkout.
+**Description.** Stellar Wallets Kit v2 in the genghis.pro checkout on staging, against the real catalogue: connection (e.g., Freighter, xBull, LOBSTR), mobile through WalletConnect, USDC shown first, signing inside the page. A buyer holding XLM or EURC signs a `pathPaymentStrictReceive`, quoted per order, that delivers the exact USDC amount in one transaction, with no conversion on the Genghis side. The checkout is wired to the live catalogue and order system, translated in our six languages, and goes through our QA and performance gate; a buyer without a Stellar wallet keeps the current checkout.
 
 **How to measure completion.**
 - A complete purchase on testnet from the staging storefront, signed with at least two wallets from the kit including one mobile wallet through WalletConnect, code delivered.
 - The path payment cases from XLM and from EURC are recorded with their hashes.
 - The current checkout is unchanged for every other buyer.
 
-**Budget.** $6,700
+**Budget.** $5,400
 
-**Delivery date.** January 3, 2027
+**Delivery date.** January 4, 2027
 
 ### 1.3 Payment listener, synchronous delivery and Genghis Purchase API v1
 
@@ -44,11 +44,11 @@ Three tranches from December 15, 2026 to March 31, 2027. Total budget: $88,000 (
 
 **Budget.** $12,600
 
-**Delivery date.** January 18, 2027
+**Delivery date.** January 22, 2027
 
 ---
 
-## Tranche 2: every path exercised: CCTP, Near Intents, Axelar and Soroswap implemented, Stellar Wallets Kit extended ($39,200)
+## Tranche 2 — Every path exercised: CCTP and Near Intents implemented, Stellar Wallets Kit extended ($27,600)
 
 ### 2.1 x402 endpoint for agents: Stellar and CCTP chains, CCTP repatriation service
 
@@ -62,41 +62,27 @@ Three tranches from December 15, 2026 to March 31, 2027. Total budget: $88,000 (
 
 **Budget.** $14,800
 
-**Delivery date.** February 5, 2027
+**Delivery date.** February 12, 2027
 
 ### 2.2 Near Intents intake
 
-**Description.** 1Click quote (`POST /v0/quote`) with USDC on Stellar as destination and the Genghis account as recipient, deposit address shown to the buyer, intent tracked through to the Stellar delivery hash, reconciliation on that hash, refund address for the failure cases; enrolment in the partner programme. Below the Near Intents per-chain minimums, the checkout keeps the current processor.
+**Description.** 1Click quote (`POST /v0/quote`) with USDC on Stellar as destination and the Genghis account as recipient, deposit address shown to the buyer, new quote and new address when a quote expires, intent tracked through to the Stellar delivery hash, reconciliation on that hash in the order system, refund address and failure cases; per-chain minimums enforced with fallback to the current processor below them; enrolment in the partner programme.
 
 **How to measure completion.**
 - Dry quotes are recorded for at least three origin assets (e.g., BTC, ETH, USDT).
 - Two real swaps of a few dollars to the Genghis mainnet account are delivered and reconciled, hashes published (Near Intents has no testnet).
 - An expired quote produces a new quote and a new address; an order below the minimum is routed to the processor (public tests).
 
-**Budget.** $5,300
+**Budget.** $4,300
 
-**Delivery date.** February 11, 2027
+**Delivery date.** February 18, 2027
 
-### 2.3 Axelar conversion executor (Soroban) and Soroswap conversion
+### 2.3 Outgoing payments service, sanctions screening, monitoring plan and threat model
 
-**Description.** A Soroban contract that receives a token through Axelar's Interchain Token Service (`InterchainTokenExecutable` macro), checks the authorized source chain and address, converts it to USDC through `swap_exact_in` on Soroswap's Aggregator v3 contract (fixed address, never supplied by the caller) with `min_out` and per-token configured routes, deposits the USDC on the Genghis account and emits an event carrying the reference; on failure or slippage, the token goes to the return queue, with no delivery. The contract builds on OpenZeppelin `stellar-contracts` 0.8.0 (`Ownable`, `Pausable`, `Upgradeable`). A token is only enabled if a real $1,000 quote from the Aggregator API shows a spread under 1% all fees included. The contract source is public under a permissive licence from the first testnet deployment.
-
-**How to measure completion.**
-- On testnet, an ITS transfer with payload triggers the conversion and the deposit of USDC on the Genghis account, hashes published.
-- A swap whose minimum received cannot be met ends in the return queue, with no delivery (public test).
-- Executor unit tests against mainnet resource limits, authorization assertions and fuzzing on amounts in the repository; Scout (CoinFabrik) static analysis run published, no open high finding.
-
-**Budget.** $10,600
-
-**Delivery date.** February 24, 2027
-
-### 2.4 Outgoing payments service, sanctions screening, monitoring plan and threat model
-
-**Description.** Outgoing payments service with a dedicated signer kept off the web servers, daily cap, two-person approval above a threshold, a log linking each order to its hash; USDC refunds for every case of the state machine, a `pathPaymentStrictSend` from USDC for a buyer with no USDC trustline who paid from XLM or EURC, ITS return of queued tokens; sender screening before delivery through a specialised provider (e.g., Chainalysis); monitoring plan (unreconciled payments, listener lag, balances, refund and return queues, attestations, intents, executor) and STRIDE threat model published; extended kit wallet matrix (e.g., Albedo, Hana, Rabet) published.
+**Description.** Outgoing payments service with a dedicated signer kept off the web servers, daily cap, two-person approval above a threshold, order ↔ hash log; USDC refunds for every case of the state machine, a `pathPaymentStrictSend` from USDC for a buyer with no USDC trustline who paid from XLM or EURC; sender screening before delivery through a specialised provider (e.g., Chainalysis); monitoring plan (unreconciled payments, listener lag, balances, refund queue, attestations, intents) and STRIDE threat model published; extended kit wallet matrix (e.g., Albedo, Hana, Rabet) published.
 
 **How to measure completion.**
 - Every case of the state machine produces its refund transaction on testnet, listed with its hash, including a path payment refund to an account with no USDC trustline.
-- An ITS return from the queue is executed on testnet.
 - A listed test sender is blocked before delivery.
 - The monitoring plan and the threat model are public in the documentation repository, each threat tied to a mitigation or an accepted residual risk.
 - An injected event (unreconciled payment) fires its alert.
@@ -104,11 +90,11 @@ Three tranches from December 15, 2026 to March 31, 2027. Total budget: $88,000 (
 
 **Budget.** $8,500
 
-**Delivery date.** March 6, 2027
+**Delivery date.** March 2, 2027
 
 ---
 
-## Tranche 3: mainnet: Stellar Wallets Kit, CCTP, Near Intents, Axelar and Soroswap in production ($20,700)
+## Tranche 3 — Mainnet: Stellar Wallets Kit, CCTP and Near Intents in production ($20,700)
 
 ### 3.1 Mainnet launch of the Stellar checkout
 
@@ -121,20 +107,19 @@ Three tranches from December 15, 2026 to March 31, 2027. Total budget: $88,000 (
 
 **Budget.** $8,300
 
-**Delivery date.** March 16, 2027
+**Delivery date.** March 13, 2027
 
 ### 3.2 Agent and cross-chain paths in production
 
-**Description.** x402 endpoint on `stellar:pubnet` with OpenZeppelin's Build on Stellar Relayer as the production facilitator (AgentSmith as the alternative) and the CCTP chains enabled; CCTP repatriation service in production (mainnet contracts, domain 27); Near Intents intake open; Axelar conversion executor deployed on mainnet with a SEP-55 verified build (metadata, GitHub attestation, release WASM), for the tokens that pass the activation rule.
+**Description.** x402 endpoint on `stellar:pubnet` with OpenZeppelin's Build on Stellar Relayer as the production facilitator (AgentSmith as the alternative) and the CCTP chains enabled; CCTP repatriation service in production (mainnet contracts, domain 27); Near Intents intake open.
 
 **How to measure completion.**
-- One agent purchase per path (x402 Stellar, x402 on a CCTP chain + repatriation, Near Intents, Axelar + Soroswap) run by the team on mainnet, hashes published.
-- Executor contract ID published with its verified-build page.
+- One agent purchase per path (x402 Stellar, x402 on a CCTP chain + repatriation, Near Intents) run by the team on mainnet, hashes published.
 - A mainnet CCTP repatriation with burn and mint hashes.
 
 **Budget.** $6,700
 
-**Delivery date.** March 24, 2027
+**Delivery date.** March 23, 2027
 
 ### 3.3 Genghis Checkout SDK 1.0 and wallet integration guide
 
@@ -153,8 +138,8 @@ Three tranches from December 15, 2026 to March 31, 2027. Total budget: $88,000 (
 
 ## Tranche #3 Onchain Metric Information
 
-**1. What metric do you plan to measure (must be NAV, volume, or something similar)?** Orders settled in USDC on the published Genghis Stellar account, by people or agents, whatever the path (direct payment or path payment from a wallet, x402 on Stellar, Near Intents, Axelar and Soroswap): number of distinct paying wallets, number of settled orders, cumulative USDC volume. Team accounts are excluded.
+**1. What metric do you plan to measure (must be NAV, volume, or something similar)?** Orders settled in USDC on the published Genghis Stellar account, by people or agents, whatever the path (direct payment or path payment from a wallet, x402 on Stellar, Near Intents): cumulative USDC volume received from buyers' orders, with the number of settled orders and of distinct paying wallets as supporting figures. Team accounts and team test orders are excluded.
 
-**2. What is your completion target?** At least 50 distinct paying wallets and at least 100 orders settled in USDC between the mainnet launch of the checkout (deliverable 3.1) and the tranche 3 submission, cumulative volume reported.
+**2. What is your completion target?** At least $2,500 of cumulative USDC received from buyers' orders on the published Genghis mainnet account between the mainnet launch of the checkout (deliverable 3.1) and the tranche 3 submission, team test orders excluded. That is just under 100 settled orders at our median retail purchase ($26.21, as published on our traction pages), kept as a floor on purpose: today we receive nothing on Stellar. At least 50 distinct paying wallets and 100 settled orders are reported alongside.
 
 **3. How will you track and report it?** The account address is published in the documentation repository; every settled order is tied to its transaction hash in the payment log; the tranche report gives the three figures with the list of hashes and the link to the account on a public explorer (e.g., Stellar Expert), verifiable without authentication.

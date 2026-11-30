@@ -1,6 +1,6 @@
 # Genghis on Stellar: technical architecture
 
-Version 3, 9 November 2026. Replaces version 2 (20 October 2026).
+Version 3.1, 30 November 2026. Replaces version 3 (9 November 2026): the Axelar and Soroswap path leaves the funded scope and becomes an extension (section 12); nothing else changes.
 
 Genghis sells digital goods for crypto. With this project, anyone can buy on Genghis from a Stellar wallet or an AI agent, and whatever chain they start from, Genghis settles on a Stellar account, in USDC. An API and an SDK let a wallet or an application embed the catalogue in a few days.
 
@@ -10,7 +10,7 @@ Genghis sells digital goods for crypto. With this project, anyone can buy on Gen
 
 **Today.** A marketplace live since October 2025: gift cards, eSIMs, mobile top-ups, game keys, 4,500+ products across 86 countries, paid in crypto through a payment processor. AI agents already browse the catalogue through our MCP server; they cannot buy yet.
 
-**What we are building.** A single landing point for every payment: the Genghis Stellar account, in USDC (Circle's digital dollar). A buyer who holds EURC (Circle's digital euro) or XLM pays from it in one transaction that delivers USDC. A wrapped token arriving through Axelar is converted to USDC on arrival by Soroswap, an existing exchange service.
+**What we are building.** A single landing point for every payment: the Genghis Stellar account, in USDC (Circle's digital dollar). A buyer who holds EURC (Circle's digital euro) or XLM pays from it in one transaction that delivers USDC.
 
 | Who buys | With what | How it works |
 |---|---|---|
@@ -19,7 +19,6 @@ Genghis sells digital goods for crypto. With this project, anyone can buy on Gen
 | An AI agent on Stellar | USDC | Pays through x402, the open machine-payment protocol, within the limit its owner set |
 | An AI agent on Ethereum, Arbitrum, Solana, Base… | That chain's USDC | Pays through x402 on its own chain; Genghis brings the USDC back to Stellar through CCTP, Circle's bridge |
 | A person or an agent holding another crypto (BTC, ETH, SOL, USDT…) | That crypto | Near Intents delivers it as USDC on the Genghis account, above its per-chain minimums; below them the current processor stays |
-| A holder of a wrapped token with a market on Stellar (today solvBTC) | That token | Axelar transfers it to Stellar, Soroswap converts it on arrival |
 
 ## 2. What exists, what is new
 
@@ -29,16 +28,16 @@ Genghis sells digital goods for crypto. With this project, anyone can buy on Gen
 | Stellar account, wallet checkout, payment detection, instant delivery | Testnet demo; to be built into the live site |
 | Purchase API and Checkout SDK for third-party wallets and applications | New |
 | Agent payments through x402, on Stellar and on CCTP chains, USDC repatriation | New; our current prototype is a custom XLM and memo 402 flow, which the standard exact scheme replaces |
-| Other cryptos through Near Intents, wrapped tokens through Axelar, Soroswap conversion | New |
+| Other cryptos through Near Intents | New |
 | Refunds, sanctions screening, monitoring | New |
 
-Integrations from the official list: **Stellar Wallets Kit, CCTP, Near Intents, Axelar, Soroswap.**
+Integrations from the official list: **Stellar Wallets Kit, CCTP, Near Intents.** Axelar and Soroswap appear in section 12 as an extension outside the funded scope.
 
 ## 3. Why Stellar
 
 - **The money arrives whole and fast.** Our margins are a few percent; on Stellar, USDC settles in five seconds for a fraction of a cent, and the order closes in the same response.
 - **One settlement account.** Whether the buyer starts from Stellar, Ethereum, Solana or Bitcoin, the money ends up on the same Stellar account. Stellar is the settlement layer, not one more option.
-- **The building blocks exist.** Wallets Kit, Circle's USDC and EURC, CCTP, Near Intents, Axelar, Soroswap, x402: we assemble, we do not rewrite.
+- **The building blocks exist.** Wallets Kit, Circle's USDC and EURC, CCTP, Near Intents, x402: we assemble, we do not rewrite.
 - **What Stellar gets out of it.** A place where Stellar USDC and EURC turn straight into a top-up, an eSIM or a gift card, from any wallet, with no account and no bank card; machine purchases; USDC flowing into Stellar with every purchase that starts elsewhere.
 
 ## 4. Overview
@@ -51,7 +50,6 @@ graph TB
         AS["AI agent on Stellar"]
         AE["AI agent on Ethereum,<br/>Arbitrum, Solana, Base…"]
         O["Other crypto"]
-        WT["Wrapped token<br/>(solvBTC…)"]
     end
     subgraph I["Entry paths (new)"]
         SWK["Wallets Kit checkout"]
@@ -59,10 +57,8 @@ graph TB
         X["x402"]
         C["CCTP repatriation"]
         NI["Near Intents"]
-        AX["Axelar<br/>(Soroban contract)"]
     end
     subgraph S["Stellar"]
-        SWP["Soroswap<br/>conversion to USDC"]
         ACC["Genghis account<br/>USDC"]
     end
     subgraph K["Order system (existing, extended)"]
@@ -73,18 +69,16 @@ graph TB
     AS --> X --> ACC
     AE --> X --> C --> ACC
     O --> NI --> ACC
-    WT --> AX --> SWP --> ACC
     ACC --> LST
     OUT --> ACC
     classDef new fill:#abebc6,stroke:#1e8449,color:#0b5345
     classDef base fill:#aed6f1,stroke:#1a5276,color:#0b3a5c
     classDef eco fill:#fdebd0,stroke:#b9770e,color:#6e2c00
-    class SWK,API,X,C,NI,AX,ACC,LST,OUT,SCR new
+    class SWK,API,X,C,NI,ACC,LST,OUT,SCR new
     class OSM base
-    class SWP eco
 ```
 
-Green: new. Blue: existing, extended. Orange: ecosystem service, called, never rewritten.
+Green: new. Blue: existing, extended.
 
 **Component detail.** The names below are the ones used in the rest of this document and in the milestones.
 
@@ -104,7 +98,6 @@ Green: new. Blue: existing, extended. Orange: ecosystem service, called, never r
 | **x402 endpoint for agents** | to build; replaces our custom XLM and memo prototype | exact scheme on Stellar, existing facilitator; same terms on the chains covered by CCTP (Ethereum, Arbitrum, Solana, Base…) |
 | **CCTP repatriation service** | to build | burn on each chain where an agent paid, mint on Stellar through `CctpForwarder` to the Genghis account; same service for every chain (EVM adapter, Solana adapter) |
 | **Near Intents intake** | to build | 1Click quote, deposit address, tracking, reconciliation by Stellar transaction hash |
-| **Axelar conversion executor** | to build | Soroban contract: receives the ITS token, converts it into USDC through Soroswap, deposits it on the Genghis account or queues it for return |
 | **Sanctions screening** | to build | sender check before delivery, every path |
 | **Monitoring** | to build | alerts on unreconciled payments, listener lag, balances, stuck queues |
 
@@ -112,7 +105,7 @@ Green: new. Blue: existing, extended. Orange: ecosystem service, called, never r
 
 ## 5. The settlement account and the keys
 
-**Stellar settlement account**: a classic `G…` Genghis account on mainnet, with one trustline, to the USDC issued by Circle (`USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN`; SAC contract `CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75`). Two addresses for one asset: the `G…` issuer is used for the trustline and classic payments; the `C…` SAC is used for contract calls (x402, CCTP, Soroswap, Axelar). The listener watches both forms.
+**Stellar settlement account**: a classic `G…` Genghis account on mainnet, with one trustline, to the USDC issued by Circle (`USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN`; SAC contract `CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75`). Two addresses for one asset: the `G…` issuer is used for the trustline and classic payments; the `C…` SAC is used for contract calls (x402, CCTP). The listener watches both forms.
 
 **Settlement asset**: every order settles in USDC, whatever the path. A buyer who pays in EURC (`EURC:GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2`) or in XLM is served by one transaction, signed by the buyer, that delivers USDC (path payment, section 6). The account holds no EURC, and Genghis runs no conversion between stablecoins.
 
@@ -123,7 +116,7 @@ Keys:
 - the **Outgoing payments service** signs from a dedicated signer added to the account (enough weight for a payment, not enough to change signers), with a daily cap enforced by the service and an alert beyond it;
 - the x402 facilitator holds no Genghis key: it settles the transfer signed by the agent to our account.
 
-Matching a payment to an order: **text memo** (`GX` + nine digits, issued by the order system, unique, never reused) for classic payments; **expected transaction hash** for x402 and Near Intents, each path giving the listener the identifier to wait for; **event carrying the order reference** for the Axelar conversion executor; CCTP mints, for their part, are matched to a repatriation batch, never to an order.
+Matching a payment to an order: **text memo** (`GX` + nine digits, issued by the order system, unique, never reused) for classic payments; **expected transaction hash** for x402 and Near Intents, each path giving the listener the identifier to wait for; CCTP mints, for their part, are matched to a repatriation batch, never to an order.
 
 ## 6. Flow A: a person pays from a Stellar wallet
 
@@ -155,8 +148,8 @@ sequenceDiagram
 **Payment listener** in the order system:
 
 - primary source: the Genghis account's payments stream on Horizon (`/accounts/{id}/payments`, SSE streaming, `join=transactions` to read each operation's memo);
-- second source: Stellar RPC `getEvents` on the USDC contract, filtered on the Genghis account, for transfers that come out of a contract (x402, `CctpForwarder`, Soroswap, Axelar conversion executor), which Horizon also exposes but later. RPC is polled (no stream) and keeps only about seven days of history; the listener persists its cursor and catches up from Horizon on restart;
-- each payment is matched to an open order by memo, by expected hash or by an event carrying the reference, then checked on asset, issuer and amount; the sender goes through screening; the order moves to `paid` then `fulfilled` and the code comes back in the still-open HTTP response (or on the next status `GET` if the client dropped).
+- second source: Stellar RPC `getEvents` on the USDC contract, filtered on the Genghis account, for transfers that come out of a contract (x402, `CctpForwarder`), which Horizon also exposes but later. RPC is polled (no stream) and keeps only about seven days of history; the listener persists its cursor and catches up from Horizon on restart;
+- each payment is matched to an open order by memo or by expected hash, then checked on asset, issuer and amount; the sender goes through screening; the order moves to `paid` then `fulfilled` and the code comes back in the still-open HTTP response (or on the next status `GET` if the client dropped).
 - Waiting time goes from several minutes (processor confirmation) to a few seconds after settlement. It is also our answer to the rare "paid, not delivered" cases: the code leaves in the same response, and any delivery failure after settlement moves to `refund due` (section 13).
 
 ## 8. Flow B: a wallet or an application embeds Genghis
@@ -225,36 +218,11 @@ For a person or an agent holding BTC, ETH, SOL, USDT or another asset served by 
 - Near Intents has no testnet: rehearsal is done with dry quotes (`dry: true`) then with a few dollars' worth of real swaps on mainnet, recorded with their hashes.
 - Enrolment in the partner programme: without a key, 1Click adds 0.25% to every quote; with the key, the partner fee schedule applies.
 
-## 12. Flow F: a wrapped token arrives through Axelar and Soroswap converts it to USDC
+## 12. Extension outside the funded scope: a wrapped token arrives through Axelar and Soroswap converts it to USDC
 
-Soroswap's aggregator routes each swap to the best price across Soroswap, Aquarius, SushiSwap V3, Comet and the classic DEX, and executes it in a single transaction with a minimum received.
+**Not part of this submission.** None of the deliverables, budget lines or tranche criteria below cover this path. Genghis will build and deploy it on its own funds, after the funded scope is in production, and only once a token meets the activation rule: a token Axelar's Interchain Token Service already serves on Stellar, with a real market there, where a real $1,000 quote from the Soroswap Aggregator API shows a spread under 1% all fees included (today only solvBTC qualifies). Our customers' other assets, including USDT on Tron, go through Near Intents (section 11), not through this path. The design is kept here so that the funded components (listener, outgoing payments, monitoring) stay compatible with it.
 
-For the tokens that Axelar's Interchain Token Service already serves on Stellar and that have a real market there (today solvBTC; any canonical token an issuer registers can follow, section 17), the buyer transfers the token from their chain. The storefront builds the `interchainTransfer` call for the buyer's wallet (ITS contract on the source chain, metadata encoded by the order system); the buyer signs it like any contract call. Genghis never wants to hold a volatile asset: the conversion into USDC happens in the same execution as the receipt.
-
-```mermaid
-sequenceDiagram
-    participant B as Buyer (source chain)
-    participant ITS as Axelar ITS (hub)
-    participant EX as Axelar conversion executor (Soroban)
-    participant SW as Soroswap Aggregator
-    participant ACC as Genghis account
-    B->>ITS: interchainTransfer(token, stellar, executor, amount, metadata = order ref, minimum received, return address)
-    ITS->>EX: execute_with_interchain_token (token received, message validated by the Gateway)
-    EX->>SW: swap_exact_in to USDC, min_out = minimum received, configured routes
-    alt conversion within tolerance
-        SW-->>EX: USDC
-        EX->>ACC: transfer, event {order ref, hash}
-    else price or liquidity insufficient
-        EX->>EX: token held in the return queue {order ref, return address}
-        Note over EX: no delivery
-    end
-```
-
-- **Axelar conversion executor**: a Soroban contract (Rust, `soroban-sdk` 29, protocol 29 on mainnet in November 2026) that implements the ITS execution interface through Axelar's derive macro (`InterchainTokenExecutable`), never by hand; the Axelar Gateway has validated the message before the call. The contract checks the source chain and address against an allowlist, reads the payload (order reference, minimum received, return address), authorizes the token transfer to the aggregator itself (`authorize_as_current_contract`) and calls `swap_exact_in` on Soroswap's Aggregator v3 contract (allowlisted address, never supplied by the caller) with `min_out` and the routes configured per token in the contract (updated by the owner from quotes, never supplied by the caller; `min_out` is the only price guarantee), then transfers the USDC to the Genghis account and emits an event carrying the reference. The listener sees it through `getEvents` and through the USDC transfer.
-- If the conversion fails or slips beyond the tolerance, the token stays in the contract in the return queue; the **Outgoing payments service** sends it back through ITS to the return address within the hour, Axelar fees paid in XLM by that service; the order is never delivered. Exposure to a volatile asset is bounded by that delay and by the amount of one order.
-- Reused building blocks: OpenZeppelin `stellar-contracts` 0.8.0 (`Ownable`, `Pausable`, `Upgradeable`, upgrades restricted to the owner through `#[only_owner]`); ITS flow limits per token; Soroswap Aggregator API for the quote shown to the buyer before the transfer.
-- Going to production: SEP-55 verified build (proposal still in progress; `source_repo` metadata, GitHub attestation, WASM deployment attached to the release), Scout static analysis (CoinFabrik), unit tests with mainnet limits, tests on a fork of the Soroswap mainnet state.
-- Timing: an ITS transfer from an EVM L2 waits for L1 finality (several tens of minutes). The buyer is told this path is slow; the order stays open until its long expiry (24 h). Near Intents remains the route for other cryptos; this path only serves the enabled tokens (section 17).
+**Design.** The buyer transfers the token from their chain with an ITS `interchainTransfer` whose metadata carries the order reference, a minimum received and a return address. An **Axelar conversion executor**, a Soroban contract implementing the ITS execution interface (`InterchainTokenExecutable`, OpenZeppelin `stellar-contracts` for `Ownable`, `Pausable`, `Upgradeable`), checks the source chain and address against an allowlist, converts the token to USDC with `swap_exact_in` on Soroswap's Aggregator contract (allowlisted address, routes configured per token, `min_out` from the buyer's payload plus a server-side floor), transfers the USDC to the Genghis account and emits an event carrying the reference, which the listener reads through `getEvents`. If the conversion fails or slips beyond tolerance, the token stays in a return queue and the Outgoing payments service sends it back through ITS; the order is never delivered. Genghis never holds a volatile asset beyond that delay and the amount of one order. Production would require a SEP-55 verified build, static analysis, tests against mainnet limits and on a fork of the Soroswap state, weekly liquidity checks and automatic disabling of a token that falls outside the threshold.
 
 ## 13. Order state machine and failure paths
 
@@ -274,10 +242,9 @@ States: `created`, `awaiting payment`, `payment seen`, `paid`, `fulfilled`, `exp
 | Payment landing after the order expired (memo known) | no delivery; refunded to the sending account |
 | Near Intents deposit made, intent not delivered | no delivery; refund by Near Intents to the quote's return address; alert beyond the ETA |
 | Late CCTP attestation or insufficient fee | repatriation waits or falls back to standard finality; no order depends on it |
-| Axelar conversion out of tolerance | token in the return queue, sent back through ITS; no delivery |
 | x402 facilitator unavailable | 402 re-issued with the available network; otherwise an explicit error, no delivery |
 
-**Outgoing payments service**: every refund and return (USDC on Stellar to the paying account or the return address; Axelar token sent back through ITS) leaves from this service, with the dedicated signer, a daily cap, two-person approval above a threshold, and a log linking each outgoing payment to its order and hash.
+**Outgoing payments service**: every refund (USDC on Stellar to the paying account or the return address) leaves from this service, with the dedicated signer, a daily cap, two-person approval above a threshold, and a log linking each outgoing payment to its order and hash.
 
 ## 14. Guardrails
 
@@ -289,11 +256,10 @@ States: `created`, `awaiting payment`, `payment seen`, `paid`, `fulfilled`, `exp
 - The read-only MCP server carries no access; the purchase path (API, x402) is a separate component.
 - Outgoing keys are separate from read keys and from the web servers; no secret in the code or in the repositories' history.
 - Order creation is rate-limited per integrator and per address, so that a bot can exhaust neither memos nor Near Intents quotes.
-- The Soroswap Aggregator contract we call is an address we set, never one supplied by a caller; every swap carries a minimum received; no swap leaves without a quote.
 
 ## 15. Business model
 
-We earn the margin on the products sold, a few percent of the price. The buyer pays the displayed price, with no added fee; an SDK integrator pays nothing. Stellar network fees are negligible next to the margin; the x402 facilitator's, the Near Intents market maker's and the Soroswap swap's fees are known before the order and built into the quote, never added afterwards. Treasury once the USDC is received (working capital, paying suppliers) follows our financial policy, outside this submission.
+We earn the margin on the products sold, a few percent of the price. The buyer pays the displayed price, with no added fee; an SDK integrator pays nothing. Stellar network fees are negligible next to the margin; the x402 facilitator's and the Near Intents market maker's fees are known before the order and built into the quote, never added afterwards. Treasury once the USDC is received (working capital, paying suppliers) follows our financial policy, outside this submission.
 
 ## 16. Legal structure
 
@@ -304,8 +270,7 @@ Genghis Ltd, a company incorporated in England (no. 16315448), sells its own dig
 - XLM, Monero and Algorand through our payment processor, and the orders below the Near Intents minimums, stay as they are today: a setting on the processor side, not a deliverable.
 - Treasury management after receipt (conversion, paying suppliers) follows our financial policy, outside this submission.
 - The catalogue stays as it is today: no new country, no new product, no sending of a product to a relative's number is promised here.
-- A token is only converted through Soroswap if a real $1,000 quote shows a spread under 1% all fees included; the check is done before opening and then weekly, and a token that falls outside the threshold is disabled automatically. Sizing rule: at least 200 times the maximum swap size in reserve on the output side ($200k for $1,000).
-- The Axelar path is reserved for tokens that the Interchain Token Service already serves on Stellar and that have a real market on Stellar; we only enable it for those.
+- Wrapped tokens through Axelar, converted to USDC on Soroswap: outside the funded scope, an extension Genghis deploys on its own funds once a token meets the activation rule (section 12). No deliverable, budget line or tranche criterion depends on it.
 - One settlement asset, USDC. EURC is accepted from buyers through path payment; no other stablecoin and no other currency is promised here.
 - Agent discovery remains the existing MCP server; no new MCP tool is funded here.
 - After this submission: further x402 networks as facilitators add them; direct SDK integrations in partner wallets.
@@ -316,12 +281,12 @@ Attacker assumption: they control every argument, the order and timing of transa
 
 | Threat | Vector | Mitigation |
 |---|---|---|
-| Spoofing | fake payment notification; memo of another order; fake x402 settlement report; Axelar message from an unauthorized source | the listener only trusts the ledger (Horizon, RPC); unique, single-use memo; x402 settlement confirmed by the hash on the ledger; allowlist of source chains and addresses in the executor, message validated by the Gateway |
-| Tampering | price or amount proposed by the client; 6/7 decimals misconverted; CCTP `hookData` misencoded; `min_out` manipulated; swap contract substituted | price set by the server; comparison in message units; `StrKey` validation and byte-by-byte test; `min_out` read from the payload signed by the buyer plus a server-side floor; Soroswap Aggregator address and routes fixed in configuration and in the executor |
-| Repudiation | "I paid" dispute; untraced outgoing payment | every order keeps the hash; every outgoing payment is logged with order and hash; executor events; SEP-55 verified build linking on-chain hash and commit |
+| Spoofing | fake payment notification; memo of another order; fake x402 settlement report | the listener only trusts the ledger (Horizon, RPC); unique, single-use memo; x402 settlement confirmed by the hash on the ledger |
+| Tampering | price or amount proposed by the client; 6/7 decimals misconverted; CCTP `hookData` misencoded | price set by the server; comparison in message units; `StrKey` validation and byte-by-byte test |
+| Repudiation | "I paid" dispute; untraced outgoing payment | every order keeps the hash; every outgoing payment is logged with order and hash |
 | Information disclosure | keys on a web server; personal data on-chain | keys in a secrets manager, separate outgoing signer, documented rotation; the memo carries only an opaque reference, no personal data |
-| Denial of service | listener lagging; facilitator or market makers absent; slow CCTP attestation; memo or quote exhaustion; Soroswap contract exhausting the budget | lag and cursor alerts; 402 with network fallback, explicit error, never delivery on credit; repatriation independent of orders; rate limiting; `try_` does not catch budget exhaustion, hence allowlisted aggregator only and adversarial testing |
-| Elevation of privilege | abuse of the outgoing key; abuse of a receiving account's key on a source chain; unprotected executor upgrade | limited-weight signer, daily cap, two-person approval; receiving accounts holding only the USDC awaiting repatriation, small balances, monitored; OpenZeppelin `Upgradeable`, upgrades restricted to the owner (`#[only_owner]`), `Pausable`, incident runbook |
+| Denial of service | listener lagging; facilitator or market makers absent; slow CCTP attestation; memo or quote exhaustion | lag and cursor alerts; 402 with network fallback, explicit error, never delivery on credit; repatriation independent of orders; rate limiting |
+| Elevation of privilege | abuse of the outgoing key; abuse of a receiving account's key on a source chain | limited-weight signer, daily cap, two-person approval; receiving accounts holding only the USDC awaiting repatriation, small balances, monitored; incident runbook |
 
 What the platform rules out: no `delegatecall`, no reentrancy on the normal paths, replay protection of authorization entries handled by the host.
 
@@ -330,24 +295,23 @@ What the platform rules out: no `delegatecall`, no reentrancy on the normal path
 - Payments received without a matching order: immediate alert, reconciliation queue.
 - Listener lag: gap between last processed ledger and current ledger, alert beyond 30 seconds.
 - Balance of the Genghis account and of the receiving accounts on the source chains: thresholds, alert.
-- Queues: `refund due` and Axelar return queue, alert if an entry exceeds one hour.
+- Queue: `refund due`, alert if an entry exceeds one hour.
 - CCTP repatriation: attestation pending beyond the expected delay for the finality level.
 - Intents: non-final status beyond the quote's ETA.
-- Executor: execution failures, pauses, events, through OpenZeppelin Monitor.
-- Internal dashboard: USDC volume received per path, average spread of Soroswap conversions, reconciliation rate, settlement-to-code delay.
+- Internal dashboard: USDC volume received per path, reconciliation rate, settlement-to-code delay.
 
 ## 20. Environments and testing
 
-- Testnet: Circle's USDC (`GBBD47IF…LFLA5`, SAC `CBIELTK6…DAMA`) and EURC (`GB3Q6QDZ…ZTVO`, SAC `CCUUDM43…MCGZ`) on testnet, Genghis testnet account, Wallets Kit, x402 with a testnet facilitator, CCTP from a source testnet (e.g., Base Sepolia, Sepolia) to Stellar testnet (`CctpForwarder` testnet `CA66Q2WF…4VSZ`), Axelar testnet (versioned chain name, read from `axelar-chains-config`), Soroswap testnet.
+- Testnet: Circle's USDC (`GBBD47IF…LFLA5`, SAC `CBIELTK6…DAMA`) and EURC (`GB3Q6QDZ…ZTVO`, SAC `CCUUDM43…MCGZ`) on testnet, Genghis testnet account, Wallets Kit, x402 with a testnet facilitator, CCTP from a source testnet (e.g., Base Sepolia, Sepolia) to Stellar testnet (`CctpForwarder` testnet `CA66Q2WF…4VSZ`).
 - Near Intents: no testnet; dry quotes then a few dollars' worth of swaps on mainnet, hashes published.
 - Staging: the same code as production, against testnet.
-- Tests: state machine failure-path suite in CI; executor tests with mainnet limits, authorization assertions, fuzzing on amounts, fork of the Soroswap state; rehearsal of testnet deployments (reset every quarter).
-- Liquidity: measured on mainnet before opening with Aggregator API quotes on $1,000 for every enabled Axelar token, then weekly; conversion is only enabled for the tokens that hold the 1% tolerance. EURC and XLM path payments are quoted per order from `/paths/strict-receive`; with no path inside the displayed quote, the checkout does not offer them.
+- Tests: state machine failure-path suite in CI; rehearsal of testnet deployments (reset every quarter).
+- Liquidity: EURC and XLM path payments are quoted per order from `/paths/strict-receive`; with no path inside the displayed quote, the checkout does not offer them.
 - Mainnet: purchases run by the team on every path, hashes published, before opening.
 
 ## 21. Versions (November 2026)
 
-Stellar protocol 29 (mainnet, October 2026); `soroban-sdk` 29, built with `stellar contract build`; OpenZeppelin `stellar-contracts` 0.8.0 pinned; JS SDK 17, Node 22; Stellar Wallets Kit v2; `@x402/stellar` v2; Circle's USDC and EURC on Stellar; CCTP V2, domain 27; Axelar ITS in hub mode; Soroswap Aggregator v3 (mainnet `CARVQXFP…BDDC4`) and Aggregator API; the previous aggregator, deprecated since 24 September 2026, is not used. Network limits are re-checked at every deployment.
+Stellar protocol 29 (mainnet, October 2026); `soroban-sdk` 29, built with `stellar contract build`; OpenZeppelin `stellar-contracts` 0.8.0 pinned; JS SDK 17, Node 22; Stellar Wallets Kit v2; `@x402/stellar` v2; Circle's USDC and EURC on Stellar; CCTP V2, domain 27. For the extension of section 12, if deployed: Axelar ITS in hub mode, Soroswap Aggregator v3 and Aggregator API. Network limits are re-checked at every deployment.
 
 ## References
 
@@ -357,7 +321,7 @@ Stellar protocol 29 (mainnet, October 2026); `soroban-sdk` 29, built with `stell
 - x402 specification: https://github.com/x402-foundation/x402
 - CCTP on Stellar: https://developers.circle.com/cctp/references/stellar-contracts
 - Near Intents 1Click API: https://docs.near-intents.org/near-intents/integration/distribution-channels/1click-api
-- Axelar on Stellar: https://docs.axelar.dev/dev/general-message-passing/stellar-gmp/intro/
-- Soroswap: https://docs.soroswap.finance
+- Axelar on Stellar (extension, section 12): https://docs.axelar.dev/dev/general-message-passing/stellar-gmp/intro/
+- Soroswap (extension, section 12): https://docs.soroswap.finance
 - Circle's USDC and EURC on Stellar: https://developers.circle.com/stablecoins/eurc-contract-addresses
 - Stellar Asset Contract: https://developers.stellar.org/docs/tokens/stellar-asset-contract

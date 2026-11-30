@@ -2,8 +2,8 @@
 
 Public documentation for the Genghis Stellar Community Fund submission.
 
-- [ARCHITECTURE.md](ARCHITECTURE.md): the technical architecture, version 3 (9 November 2026). Every order settles in USDC on a Genghis Stellar account, from a Stellar wallet, an embedded wallet or app, an AI agent through standard x402, or another chain through CCTP, Near Intents or Axelar.
-- [MILESTONES.md](MILESTONES.md): the 10 deliverables, dates and budget ($88,000 in three tranches), and the tranche 3 on-chain metric.
+- [ARCHITECTURE.md](ARCHITECTURE.md): the technical architecture, version 3.1 (30 November 2026). Every order settles in USDC on a Genghis Stellar account, from a Stellar wallet, an embedded wallet or app, an AI agent through standard x402, or another chain through CCTP or Near Intents. Axelar with Soroswap is an extension outside the funded scope (section 12).
+- [MILESTONES.md](MILESTONES.md): the 9 deliverables, dates and budget ($75,100 in three tranches), and the tranche 3 on-chain metric.
 - [Traction and supporting evidence](traction/README.md): every figure in our application, with its definition, period and source.
 - [genghis-stellar-poc](https://github.com/genghisecommerce/genghis-stellar-poc): the testnet checkout demo (USDC first, live Genghis products), live at https://genghisecommerce.github.io/genghis-stellar-poc/
 - [genghis-mcp-readonly](https://github.com/genghisecommerce/genghis-mcp-readonly): the read-only agent discovery server this design builds on.
