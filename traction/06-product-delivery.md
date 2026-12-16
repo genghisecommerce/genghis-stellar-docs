@@ -72,7 +72,7 @@ Each settled in about five seconds and was matched to its order by memo, asset a
 
 | Deliverable | Status |
 |---|---|
-| Stellar payment path in the production order system (testnet then mainnet) | GRANT |
+| Stellar payment path in the production order system (testnet then mainnet) | TESTNET: built, switched off in production; [deliverable 1.1](../deliverables/1.1.md), code in [genghis-stellar-payments](https://github.com/genghisecommerce/genghis-stellar-payments) |
 | Checkout with Stellar Wallets Kit inside genghis.pro | GRANT |
 | Payment listener tied to the order state machine, returning the code in the purchase response | GRANT |
 | Standard x402 exact scheme for agents, on Stellar and on CCTP chains | GRANT |
@@ -88,6 +88,7 @@ The grant builds the standard x402 exact scheme on Stellar and CCTP chains, Near
 |---|---|
 | Architecture and these pages | https://github.com/genghisecommerce/genghis-stellar-docs |
 | Stellar proof of concept | https://github.com/genghisecommerce/genghis-stellar-poc |
+| Stellar payment rules of the order system | https://github.com/genghisecommerce/genghis-stellar-payments |
 | Read-only MCP server | https://github.com/genghisecommerce/genghis-mcp-readonly |
 | Payment evidence | https://github.com/genghisecommerce/genghis-payment-evidence |
 | Demo video | [youtu.be/AHclPxdSYRs](https://youtu.be/AHclPxdSYRs): 2 minutes 38, November 2026, aligned with the v3 architecture. Earlier cut, October 2026: [youtu.be/FpKosWZW81k](https://youtu.be/FpKosWZW81k) |
